@@ -3,6 +3,16 @@
 set -e
 
 DB=/app/runtime/portal.sqlite3
+# Внешний порт хоста. server.py должен слушать тот же номер, что видит браузер:
+# он сверяет заголовок Host с портом запуска.
+PORT="${PORTAL_PORT:-8776}"
+# Внутренний порт socat: он принимает соединения извне контейнера.
+SOCAT_PORT=8777
+
+if [ "$PORT" = "$SOCAT_PORT" ]; then
+    echo "PORTAL_PORT=$PORT конфликтует со служебным портом socat. Выберите другой порт." >&2
+    exit 1
+fi
 
 # Первый запуск без готовой базы: server.py спрашивает пароль интерактивно,
 # а в контейнере это невозможно. Если задана переменная PORTAL_INIT_PASSWORD,
@@ -26,7 +36,7 @@ PY
 fi
 
 # server.py слушает только 127.0.0.1, поэтому socat принимает внешние
-# соединения на 0.0.0.0:8777 и перенаправляет их на 127.0.0.1:8776.
-socat TCP-LISTEN:8777,bind=0.0.0.0,fork,reuseaddr TCP:127.0.0.1:8776 &
+# соединения на 0.0.0.0:$SOCAT_PORT и перенаправляет их на 127.0.0.1:$PORT.
+socat TCP-LISTEN:$SOCAT_PORT,bind=0.0.0.0,fork,reuseaddr TCP:127.0.0.1:$PORT &
 
-exec python server.py --port 8776
+exec python server.py --port "$PORT"
