@@ -1,7 +1,6 @@
 services:
   portal:
     build: .
-    container_name: kontur-portal
     ports:
       # Внешний порт хоста можно изменить: PORTAL_PORT=8780 docker compose up -d
       # Внутри контейнера socat слушает 8777, server.py — 8776 (только loopback).
