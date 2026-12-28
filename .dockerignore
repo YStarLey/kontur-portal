@@ -1,0 +1,16 @@
+runtime/
+__pycache__/
+*.pyc
+.git/
+.gitignore
+Запустить.cmd
+README.txt
+REPORT.txt
+brief.txt
+API.txt
+Проверки.txt
+AGENTS.md
+Dockerfile
+docker-compose.yml
+.dockerignore
+README.md

@@ -1,0 +1,23 @@
+services:
+  portal:
+    build: .
+    container_name: kontur-portal
+    ports:
+      # Внешний порт хоста можно изменить: PORTAL_PORT=8780 docker compose up -d
+      # Внутри контейнера socat слушает 8777, server.py — 8776 (только loopback).
+      - "${PORTAL_PORT:-8776}:8777"
+    environment:
+      # Нужен только при первом запуске, если базы ещё нет: учебный пароль от 10 символов.
+      # После создания базы переменную можно не задавать.
+      PORTAL_INIT_PASSWORD: ${PORTAL_INIT_PASSWORD:-}
+    volumes:
+      # База и локальный почтовый ящик сохраняются на хосте, как при обычном запуске.
+      - ./runtime:/app/runtime
+    restart: unless-stopped
+    healthcheck:
+      # Запрос идёт на 127.0.0.1:8776 — порт самого server.py, заголовок Host совпадает.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8776/api/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
