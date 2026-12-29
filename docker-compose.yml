@@ -2,13 +2,13 @@ services:
   portal:
     build: .
     ports:
-      # Внешний порт хоста можно изменить: PORTAL_PORT=8780 docker compose up -d
-      # Docker пробрасывает его на служебный порт socat (8777) внутри контейнера,
-      # а server.py слушает тот же номер порта, что видит браузер.
-      - "${PORTAL_PORT:-8776}:8777"
+      # Внешний порт хоста (по умолчанию 80). Изменить: HOST_PORT=8081 docker compose up -d
+      # Docker пробрасывает его на порт 80 внутри контейнера, где слушает nginx.
+      - "${HOST_PORT:-80}:80"
     environment:
-      # Порт, который видит браузер (по умолчанию 8776).
-      PORTAL_PORT: ${PORTAL_PORT:-8776}
+      # Порт server.py внутри контейнера. nginx проксирует на этот же порт
+      # и подставляет заголовки Host/Origin, которые ожидает server.py.
+      PORTAL_PORT: 8080
       # Нужен только при первом запуске, если базы ещё нет: учебный пароль от 10 символов.
       # После создания базы переменную можно не задавать.
       PORTAL_INIT_PASSWORD: ${PORTAL_INIT_PASSWORD:-}
@@ -17,8 +17,8 @@ services:
       - ./runtime:/app/runtime
     restart: unless-stopped
     healthcheck:
-      # Запрос идёт на 127.0.0.1:$PORTAL_PORT — порт самого server.py, Host совпадает.
-      test: ["CMD-SHELL", "python -c \"import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:' + os.environ.get('PORTAL_PORT', '8776') + '/api/health', timeout=3)\""]
+      # Запрос идёт через nginx на порт 80 — там заголовки уже правильные.
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1/api/health', timeout=3)\""]
       interval: 15s
       timeout: 5s
       retries: 5
