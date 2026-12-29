@@ -64,7 +64,12 @@ def request(path, token=None, method="GET", body=None):
 def show_servers(payload):
     servers = payload.get("reglets") or payload.get("servers") or payload
     if isinstance(servers, dict) and "code" in servers:
-        sys.exit(f"ОШИБКА {servers.get('code')}: {servers.get('message', servers)}")
+        hint = ""
+        if servers.get("code") == 401:
+            hint = ("\nПодсказка: возьмите токен в панели услуги «Облачные серверы» "
+                    "(вкладка «Настройки»), а не из «Настроек окружения». "
+                    "Токен обычно состоит из 32 символов.")
+        sys.exit(f"ОШИБКА {servers.get('code')}: {servers.get('message', servers)}{hint}")
     if not servers:
         print("Серверов нет (список пуст).")
         return
@@ -91,6 +96,9 @@ def main():
     token = os.environ.get("CLOUD_TOKEN", "")
     if not token:
         sys.exit("Задайте CLOUD_TOKEN в окружении или в файле .env (см. .env.example).")
+    # Диагностика ключа без показа самого ключа: длина и префикс помогают
+    # понять, тот ли это ключ (токен услуги «Облачные серверы» обычно 32 символа).
+    print(f"Ключ: {len(token)} симв., начинается с «{token[:3]}…»")
 
     if command == "servers":
         show_servers(request("reglets", token))
